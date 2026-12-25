@@ -3,69 +3,87 @@
 {% block title %}{{ invoice.number }} · Clearance{% endblock %}
 {% block body %}
     <h1>{{ invoice.number }} {{ ui.status(invoice.marking) }}</h1>
-    <p>{{ invoice.supplierName }} to {{ invoice.customerName }}, issued {{ invoice.issueDate|date('Y-m-d') }}</p>
+    <p class="lead">{{ invoice.supplierName }} to {{ invoice.customerName }}, issued {{ invoice.issueDate|date('j F Y') }}</p>
 
-    {% if invoice.marking == 'unknown' %}
-        <p class="note">We sent this invoice but got no clear answer, so it may or may not have been filed. It will not be sent again until the authority says it never arrived.</p>
-    {% elseif invoice.marking in ['ready', 'submitted'] %}
-        <p class="note">Being filed. Refresh in a few seconds.</p>
-    {% endif %}
-    {% if invoice.problems %}
-        <h2>Problems to fix</h2>
-        <ul>{% for problem in invoice.problems %}<li>{{ problem.message }}</li>{% endfor %}</ul>
-    {% endif %}
+    <section class="board">
+        {{ include('_track.html.twig') }}
+        {% set filing = invoice.submissions|last %}
+        {% if invoice.marking == 'unknown' %}
+            <p class="note">We sent this invoice but got no clear answer, so it may or may not have been filed. It will not be sent again until the authority says it never arrived.</p>
+        {% elseif invoice.marking in ['ready', 'submitted'] %}
+            <p class="note">Being filed. This page updates by itself.</p>
+        {% elseif invoice.marking == 'accepted' and filing %}
+            <p class="note">Filed once{% if filing.attempts > 1 %}, although it was sent {{ filing.attempts }} times. Every time carried the same key, so the authority could recognise a repeat{% elseif invoice.history|filter(change => change.toStatus == 'unknown') %}. The answer got lost, so we asked before sending anything again{% endif %}.</p>
+        {% elseif invoice.marking == 'rejected' %}
+            <p class="note">The authority said no{% if filing and filing.detail %}: {{ filing.detail }}{% else %}.{% endif %}</p>
+        {% endif %}
+        {% if invoice.problems %}
+            <div class="note">
+                <h2>Problems to fix before filing</h2>
+                <ul>{% for problem in invoice.problems %}<li>{{ problem.message }}</li>{% endfor %}</ul>
+            </div>
+        {% endif %}
+        {% set action = invoice.marking == 'unknown' ? ['check', 'Ask the authority now'] : (invoice.marking == 'rejected' ? ['resubmit', 'Submit again'] : null) %}
+        {% if action %}
+            <form method="post" action="{{ path(action[0], {id: invoice.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('operate') }}">
+                <button>{{ action[1] }}</button>
+            </form>
+        {% endif %}
+    </section>
 
-    {% set action = invoice.marking == 'unknown' ? ['check', 'Ask the authority now'] : (invoice.marking == 'rejected' ? ['resubmit', 'Submit again'] : null) %}
-    {% if action %}
-        <form method="post" action="{{ path(action[0], {id: invoice.id}) }}">
-            <input type="hidden" name="_token" value="{{ csrf_token('operate') }}">
-            <button>{{ action[1] }}</button>
-        </form>
-    {% endif %}
+    <div class="columns">
+        <section>
+            <h2>What happened</h2>
+            <ol class="history">
+                {% for change in invoice.history %}
+                    <li class="{{ change.toStatus }}">
+                        <strong>{{ change.toStatus }}</strong> <time datetime="{{ change.at|date('c') }}">{{ change.at|date('j M, H:i:s') }}</time>
+                        {% if change.reason %}<p>{{ change.reason }}</p>{% endif %}
+                    </li>
+                {% endfor %}
+            </ol>
+        </section>
+        <section>
+            <h2>Invoice</h2>
+            <div class="panel scroll"><table>
+                <thead><tr><th>Description</th><th class="right">Quantity</th><th class="right">Unit price</th><th class="right">Tax</th><th class="right">Net</th></tr></thead>
+                <tbody>
+                {% for line in invoice.lines %}
+                    <tr>
+                        <td>{{ line.description }}{% if line.exemptionReason %}<br><small>{{ line.exemptionReason }}</small>{% endif %}</td>
+                        <td class="right">{{ line.quantityThousandths / 1000 }}</td>
+                        <td class="right">{{ ui.money(line.unitPriceCents, invoice.currency) }}</td>
+                        <td class="right">{{ line.taxRateBasisPoints / 100 }}%</td>
+                        <td class="right">{{ ui.money(line.netCents, invoice.currency) }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr><td colspan="4" class="right">Net</td><td class="right">{{ ui.money(invoice.netCents, invoice.currency) }}</td></tr>
+                    <tr><td colspan="4" class="right">Tax</td><td class="right">{{ ui.money(invoice.taxCents, invoice.currency) }}</td></tr>
+                    <tr class="total"><th colspan="4" class="right" scope="row">Total</th><td class="right">{{ ui.money(invoice.grossCents, invoice.currency) }}</td></tr>
+                </tfoot>
+            </table></div>
 
-    <h2>Lines</h2>
-    <div class="scroll"><table>
-        <thead><tr><th>Description</th><th class="right">Quantity</th><th class="right">Unit price</th><th class="right">Tax</th><th class="right">Net</th></tr></thead>
-        <tbody>
-        {% for line in invoice.lines %}
-            <tr>
-                <td>{{ line.description }}{% if line.exemptionReason %}<br><small>{{ line.exemptionReason }}</small>{% endif %}</td>
-                <td class="right">{{ line.quantityThousandths / 1000 }}</td>
-                <td class="right">{{ ui.money(line.unitPriceCents, invoice.currency) }}</td>
-                <td class="right">{{ line.taxRateBasisPoints / 100 }}%</td>
-                <td class="right">{{ ui.money(line.netCents, invoice.currency) }}</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-        <tfoot>
-            <tr><td colspan="4" class="right">Net</td><td class="right">{{ ui.money(invoice.netCents, invoice.currency) }}</td></tr>
-            <tr><td colspan="4" class="right">Tax</td><td class="right">{{ ui.money(invoice.taxCents, invoice.currency) }}</td></tr>
-            <tr><th colspan="4" class="right" scope="row">Total</th><td class="right"><strong>{{ ui.money(invoice.grossCents, invoice.currency) }}</strong></td></tr>
-        </tfoot>
-    </table></div>
-
-    {% if invoice.submissions %}
-        <h2>Submissions</h2>
-        <div class="scroll"><table>
-            <thead><tr><th>Key</th><th class="right">Times sent</th><th>Outcome</th><th>Reference</th><th>Detail</th></tr></thead>
-            <tbody>
             {% for submission in invoice.submissions %}
-                <tr>
-                    <td><code>{{ submission.id }}</code></td>
-                    <td class="right">{{ submission.attempts }}</td>
-                    <td>{{ submission.outcome ?? 'waiting' }}</td>
-                    <td>{{ submission.reference }}</td>
-                    <td>{{ submission.detail }}{% if submission.nextCheckAt %} Next check {{ submission.nextCheckAt|date('H:i:s') }} UTC.{% endif %}</td>
-                </tr>
+                {% if loop.first %}<h2>{{ loop.length > 1 ? 'Filings' : 'Filing' }}</h2>{% endif %}
+                <dl class="panel">
+                    <div><dt>Times sent</dt><dd>{{ submission.attempts }}</dd></div>
+                    <div><dt>Outcome</dt><dd>{{ submission.outcome ?? 'waiting' }}</dd></div>
+                    {% if submission.reference %}<div><dt>Authority's reference</dt><dd>{{ submission.reference }}</dd></div>{% endif %}
+                    {% if submission.nextCheckAt %}<div><dt>Next check</dt><dd>{{ submission.nextCheckAt|date('H:i:s') }} UTC</dd></div>{% endif %}
+                    <div class="wide"><dt>Key, the same every time it is sent</dt><dd><code>{{ submission.id }}</code></dd></div>
+                    {% if submission.detail %}<div class="wide"><dt>Detail</dt><dd>{{ submission.detail }}</dd></div>{% endif %}
+                </dl>
             {% endfor %}
-            </tbody>
-        </table></div>
-    {% endif %}
+        </section>
+    </div>
 
-    <h2>History</h2>
-    <ol class="history">
-        {% for change in invoice.history %}
-            <li><time datetime="{{ change.at|date('c') }}">{{ change.at|date('Y-m-d H:i:s') }}</time> {{ ui.status(change.toStatus) }} {{ change.reason }}</li>
-        {% endfor %}
-    </ol>
+    {% if invoice.marking in ['ready', 'submitted', 'unknown'] %}
+        <script>
+            // Follows the invoice while it moves. A hidden tab waits until someone looks at it.
+            setTimeout(function reload() { document.hidden ? setTimeout(reload, 1000) : location.reload(); }, 3000);
+        </script>
+    {% endif %}
 {% endblock %}

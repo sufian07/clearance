@@ -1,0 +1,41 @@
+{# The route of one invoice, drawn like a signal-box diagram. Needs: invoice. #}
+{% set gone = [] %}
+{% set stops = [] %}
+{% for change in invoice.history %}
+    {# A corrected or resubmitted invoice starts again, so only its latest trip is lit. #}
+    {% if change.toStatus == 'received' %}{% set gone = [] %}{% set stops = [] %}{% endif %}
+    {% set gone = gone|merge([(change.fromStatus ?? '') ~ '-' ~ change.toStatus]) %}
+    {% set stops = stops|merge([change.toStatus]) %}
+{% endfor %}
+{% set rails = {
+    'received-ready': 'M90 100H300',
+    'received-invalid': 'M90 100H110L200 190',
+    'ready-submitted': 'M300 100H510',
+    'submitted-accepted': 'M510 100H870',
+    'submitted-rejected': 'M510 100H550L620 30H870',
+    'submitted-unknown': 'M510 100H550L640 190',
+    'unknown-ready': 'M640 190L600 230H370L300 160V100',
+    'unknown-rejected': 'M640 190H710L870 30',
+    'unknown-accepted': 'M640 190H710L800 100H870',
+} %}
+{% set stations = {
+    received: [90, 100, 'middle', 90, 66],
+    ready: [300, 100, 'middle', 300, 66],
+    submitted: [510, 100, 'middle', 510, 66],
+    accepted: [870, 100, 'start', 895, 106],
+    rejected: [870, 30, 'start', 895, 36],
+    unknown: [640, 190, 'start', 632, 160],
+    invalid: [200, 190, 'middle', 200, 237],
+} %}
+<svg class="track" viewBox="20 0 970 250" role="img" aria-label="Route so far: {{ stops|join(', ') }}">
+    {% for name, path in rails %}<path class="rail" d="{{ path }}"/>{% endfor %}
+    {% for name, path in rails %}{% if name in gone %}<path class="rail gone{{ 'unknown' in name ? ' loop' }}" d="{{ path }}"/>{% endif %}{% endfor %}
+    <text class="aside" x="485" y="215" text-anchor="middle">never arrived: send again</text>
+    {% for name, at in stations %}
+        <g class="station {{ name }}{{ name in stops ? ' seen' }}{{ name == invoice.marking ? ' here' }}">
+            {% if name == invoice.marking %}<circle class="ring" cx="{{ at[0] }}" cy="{{ at[1] }}" r="19"/>{% endif %}
+            <circle cx="{{ at[0] }}" cy="{{ at[1] }}" r="11"/>
+            <text x="{{ at[3] }}" y="{{ at[4] }}" text-anchor="{{ at[2] }}">{{ name }}</text>
+        </g>
+    {% endfor %}
+</svg>

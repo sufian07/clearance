@@ -4,10 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Clearance{% endblock %}</title>
+    <link rel="icon" href="/icon.svg">
     <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-    <header><a href="{{ path('invoices') }}">Clearance</a></header>
+    <header><a href="{{ path('invoices') }}"><img src="/icon.svg" alt="" width="30" height="30">Clearance</a></header>
     <main>
         {% for type, messages in app.flashes %}
             {% for message in messages %}<p class="flash {{ type }}" role="status">{{ message }}</p>{% endfor %}

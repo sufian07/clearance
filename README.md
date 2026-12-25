@@ -4,6 +4,8 @@ Takes in invoices, checks them, files them with a tax authority, and follows eac
 
 Built with Symfony 7.4, PostgreSQL and PHP 8.5.
 
+![The route of one invoice: the answer got lost, so it took the loop through unknown, and was then accepted](docs/route.jpg)
+
 > A learning project. The tax authority is a fake one inside this repository. The XML is UBL 2.1 with a small set of fields: it is **not** a complete EN 16931 or Peppol invoice, and nothing here connects to a real authority.
 
 ## The interesting part
@@ -38,7 +40,7 @@ The reasons are in the [design notes](docs/adr).
 - **Checks:** totals, tax per rate, dates, tax IDs and exemption reasons. An invoice with problems is kept with a list of what to fix.
 - **Filing:** in the background, with status checks that slow down from 10 seconds to an hour.
 - **CSV import:** safe to run twice, and one bad invoice does not stop the rest.
-- **Web pages:** every invoice with its history, plus buttons to ask the authority now or submit again.
+- **Web pages:** every invoice with its route and history, updating while it moves, plus buttons to ask the authority now or submit again. One CSS file, light and dark mode, and a phone layout.
 
 Not built: a connection to a real authority, digital signatures, credit notes, user accounts, or more than one company.
 
@@ -53,7 +55,11 @@ docker compose run --rm app php bin/console doctrine:migrations:migrate --no-int
 docker compose --profile worker up -d
 ```
 
-Open <http://127.0.0.1:8095> and press one of the buttons, or use the API:
+Open <http://127.0.0.1:8095> and press one of the buttons:
+
+![The list of invoices, with buttons that file made-up ones](docs/invoices.jpg)
+
+Or use the API:
 
 ```sh
 curl -H "Authorization: Bearer local-api-token" -H "Content-Type: application/json" \

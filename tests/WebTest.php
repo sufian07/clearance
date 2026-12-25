@@ -46,10 +46,29 @@ final class WebTest extends DatabaseTestCase
         $this->work();
         $this->browser->request('GET', '/invoices/'.$invoice->getId());
         self::assertSelectorTextContains('.note', 'no clear answer');
+        self::assertSelectorExists('.station.unknown.here');
         $this->browser->submitForm('Ask the authority now');
         $this->work();
 
         self::assertSame('accepted', $this->statusOf($invoice));
+        $this->browser->request('GET', '/invoices/'.$invoice->getId());
+        self::assertSelectorExists('.track[aria-label="Route so far: received, ready, submitted, unknown, accepted"]');
+        self::assertSelectorTextContains('.note', 'we asked before sending anything again');
+    }
+
+    public function testTheRouteShowsOnlyTheLatestTrip(): void
+    {
+        $this->signIn();
+        $invoice = $this->service(InvoiceDesk::class)->receive(Samples::input(customer: 'TEST-REJECT'))->invoice;
+        $this->work();
+        $this->browser->request('GET', '/invoices/'.$invoice->getId());
+        self::assertSelectorExists('.station.rejected.here');
+        $this->browser->submitForm('Submit again');
+        $this->browser->followRedirect();
+
+        self::assertSelectorExists('.station.ready.here');
+        self::assertSelectorNotExists('.station.rejected.seen');
+        self::assertCount(1, $this->browser->getCrawler()->filter('.rail.gone'));
     }
 
     public function testAFormWithoutItsTokenIsRefused(): void
