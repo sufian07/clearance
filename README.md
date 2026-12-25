@@ -4,6 +4,8 @@ Takes in invoices, checks them, files them with a tax authority, and follows eac
 
 Built with Symfony 7.4, PostgreSQL and PHP 8.5.
 
+**Live demo:** [clearance-a0nn.onrender.com](https://clearance-a0nn.onrender.com/). Press **Filed, but the answer times out** and watch the route. No sign-in needed. It runs on Render's free plan, so the first visit after a quiet spell takes about a minute, and the invoices disappear whenever it restarts.
+
 ![The route of one invoice: the answer got lost, so it took the loop through unknown, and was then accepted](docs/route.jpg)
 
 > A learning project. The tax authority is a fake one inside this repository. The XML is UBL 2.1 with a small set of fields: it is **not** a complete EN 16931 or Peppol invoice, and nothing here connects to a real authority.
