@@ -1,4 +1,10 @@
 .git
+.github
 vendor
 var
-.env.local
+.env*
+tests
+docs
+*.md
+render.yaml
+compose.yaml

@@ -13,13 +13,17 @@ services:
       retries: 20
 
   app: &app
-    build: .
+    build: { context: ., target: dev }
     command: php -S 0.0.0.0:8000 -t public
-    environment: &env
+    environment:
       DATABASE_URL: postgresql://clearance:clearance@database:5432/clearance?serverVersion=18&charset=utf8
+      # The PHP development server needs several processes, because the fake
+      # authority may be asleep while someone opens a page.
+      PHP_CLI_SERVER_WORKERS: 4
+      AUTHORITY_URL: http://app:8000/fake-authority
     ports:
       - "127.0.0.1:8095:8000"
-    volumes: &volumes
+    volumes:
       - .:/app
       - vendor:/app/vendor
       - var:/app/var
@@ -29,7 +33,7 @@ services:
 
   worker:
     <<: *app
-    command: php bin/console messenger:consume async --time-limit=3600 -vv
+    command: php bin/console messenger:consume async scheduler_default --time-limit=3600 -vv
     ports: []
     profiles: [worker]
 

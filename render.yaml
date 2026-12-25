@@ -1,0 +1,20 @@
+# Render blueprint for the public demo. The free plan has no disk that lasts, so
+# every restart begins again from an empty database. See the README.
+services:
+  - type: web
+    name: clearance
+    runtime: docker
+    plan: free
+    branch: main
+    # Deploy only after the CI checks on main have passed.
+    autoDeployTrigger: checksPass
+    healthCheckPath: /health
+    envVars:
+      - key: APP_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        value: sqlite:////app/var/data/demo.db
+      - key: PUBLIC_DEMO
+        value: "1"
+      - key: TRUSTED_PROXIES
+        value: private_ranges

@@ -1,0 +1,12 @@
+{
+    "number": "INV-2026-001",
+    "issueDate": "2026-12-01",
+    "currency": "EUR",
+    "supplier": { "name": "Example Supplies", "taxId": "EXAMPLE-SUPPLIER" },
+    "customer": { "name": "Example Customer", "taxId": "TEST-SLOW" },
+    "lines": [
+        { "description": "Site visit, hours", "quantity": "2.5", "unitPrice": "80.00", "taxRate": "20" },
+        { "description": "Training booklet", "quantity": "1", "unitPrice": "12.00", "taxRate": "0", "exemptionReason": "Exempt educational material" }
+    ],
+    "totals": { "net": "212.00", "tax": "40.00", "gross": "252.00" }
+}

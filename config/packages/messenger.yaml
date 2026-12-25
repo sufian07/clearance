@@ -5,7 +5,8 @@ framework:
             # The queue lives in the same database as the invoices, so an invoice
             # and the message that will file it are committed together or not at all.
             async:
-                dsn: doctrine://default?auto_setup=0
+                # A message held by a worker that died is given to another after 5 minutes.
+                dsn: doctrine://default?auto_setup=0&redeliver_timeout=300
                 retry_strategy:
                     max_retries: 3
                     delay: 1000
