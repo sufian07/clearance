@@ -13,13 +13,16 @@ if docker run --rm clearance:local > /dev/null 2>&1; then
     echo "FAIL the image started without its settings"; exit 1
 fi
 
+# Render starts containers without extra privileges, so the image has to run without them.
+unprivileged="--cap-drop ALL --security-opt no-new-privileges"
+
 docker network create "$run" > /dev/null
 docker run -d --name "$run-pg" --network "$run" -e POSTGRES_PASSWORD=smoke postgres:18.6-bookworm > /dev/null
 for _ in $(seq 40); do docker exec "$run-pg" pg_isready -h 127.0.0.1 -U postgres > /dev/null 2>&1 && break; sleep 1; done
 
-docker run -d --name "$run-on-pg" --network "$run" -e APP_SECRET=smoke -e API_TOKEN=smoke-token \
+docker run -d --name "$run-on-pg" $unprivileged --network "$run" -e APP_SECRET=smoke -e API_TOKEN=smoke-token \
     -e "DATABASE_URL=postgresql://postgres:smoke@$run-pg:5432/postgres?serverVersion=18&charset=utf8" clearance:local > /dev/null
-docker run -d --name "$run-on-sqlite" --memory 512m -e APP_SECRET=smoke -e API_TOKEN=smoke-token -e PUBLIC_DEMO=1 \
+docker run -d --name "$run-on-sqlite" $unprivileged --memory 512m -e APP_SECRET=smoke -e API_TOKEN=smoke-token -e PUBLIC_DEMO=1 \
     -e DATABASE_URL=sqlite:////app/var/data/demo.db clearance:local > /dev/null
 
 failed=0

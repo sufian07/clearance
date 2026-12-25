@@ -18,7 +18,10 @@ RUN composer dump-autoload --no-dev --classmap-authoritative
 # 3. Production: web server and worker in one container
 FROM dunglas/frankenphp:1.14.3-php8.5-trixie@sha256:844173728f930a0d5ce86a2b75255b32966b57842f2a302c63fa2c13db687ffb AS prod
 RUN install-php-extensions pdo_pgsql intl pcntl opcache \
-    && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+    && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    # The server may use ports below 1024, which this image does not need. A host that
+    # forbids extra privileges, such as Render, would refuse to start it at all.
+    && setcap -r "$(command -v frankenphp)"
 WORKDIR /app
 # The .env file holds development defaults, so production never reads it.
 # An empty API_TOKEN or OPERATOR_PASSWORD_HASH locks that door.
