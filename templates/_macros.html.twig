@@ -1,0 +1,2 @@
+{% macro money(cents, currency) %}{{ (cents / 100)|number_format(2, '.', ',') }} {{ currency }}{% endmacro %}
+{% macro status(name) %}<span class="status {{ name }}">{{ name }}</span>{% endmacro %}

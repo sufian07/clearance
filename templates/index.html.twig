@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+{% import '_macros.html.twig' as ui %}
+{% block title %}Invoices · Clearance{% endblock %}
+{% block body %}
+    <h1>Invoices</h1>
+    {% if scenarios %}
+        <section class="demo">
+            <h2>Try it</h2>
+            <p>Each button files a made-up invoice with a fake tax authority. Choose how the authority behaves, then watch what happens.</p>
+            <div class="buttons">
+                {% for scenario in scenarios %}
+                    <form method="post" action="{{ path('demo', {scenario: scenario.value}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('operate') }}">
+                        <button>{{ scenario.label }}</button>
+                    </form>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+    <nav aria-label="Filter by status">
+        <a href="{{ path('invoices') }}" {% if not current %}aria-current="page"{% endif %}>all</a>
+        {% for status in statuses %}
+            <a href="{{ path('invoices', {status: status.value}) }}" {% if current == status %}aria-current="page"{% endif %}>{{ status.value }} ({{ counts[status.value] ?? 0 }})</a>
+        {% endfor %}
+    </nav>
+    {% if invoices %}
+        <div class="scroll"><table>
+            <thead><tr><th>Number</th><th>Customer</th><th>Issued</th><th class="right">Total</th><th>Status</th></tr></thead>
+            <tbody>
+            {% for invoice in invoices %}
+                <tr>
+                    <td><a href="{{ path('invoice', {id: invoice.id}) }}">{{ invoice.number }}</a></td>
+                    <td>{{ invoice.customerName }}</td>
+                    <td>{{ invoice.issueDate|date('Y-m-d') }}</td>
+                    <td class="right">{{ ui.money(invoice.grossCents, invoice.currency) }}</td>
+                    <td>{{ ui.status(invoice.marking) }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        {% if next %}<p><a href="{{ path('invoices', {before: next, status: current ? current.value : null}) }}">Older invoices</a></p>{% endif %}
+    {% else %}
+        <p>No invoices here yet.</p>
+    {% endif %}
+{% endblock %}

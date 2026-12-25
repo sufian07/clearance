@@ -1,0 +1,71 @@
+{% extends 'base.html.twig' %}
+{% import '_macros.html.twig' as ui %}
+{% block title %}{{ invoice.number }} · Clearance{% endblock %}
+{% block body %}
+    <h1>{{ invoice.number }} {{ ui.status(invoice.marking) }}</h1>
+    <p>{{ invoice.supplierName }} to {{ invoice.customerName }}, issued {{ invoice.issueDate|date('Y-m-d') }}</p>
+
+    {% if invoice.marking == 'unknown' %}
+        <p class="note">We sent this invoice but got no clear answer, so it may or may not have been filed. It will not be sent again until the authority says it never arrived.</p>
+    {% elseif invoice.marking in ['ready', 'submitted'] %}
+        <p class="note">Being filed. Refresh in a few seconds.</p>
+    {% endif %}
+    {% if invoice.problems %}
+        <h2>Problems to fix</h2>
+        <ul>{% for problem in invoice.problems %}<li>{{ problem.message }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    {% set action = invoice.marking == 'unknown' ? ['check', 'Ask the authority now'] : (invoice.marking == 'rejected' ? ['resubmit', 'Submit again'] : null) %}
+    {% if action %}
+        <form method="post" action="{{ path(action[0], {id: invoice.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('operate') }}">
+            <button>{{ action[1] }}</button>
+        </form>
+    {% endif %}
+
+    <h2>Lines</h2>
+    <div class="scroll"><table>
+        <thead><tr><th>Description</th><th class="right">Quantity</th><th class="right">Unit price</th><th class="right">Tax</th><th class="right">Net</th></tr></thead>
+        <tbody>
+        {% for line in invoice.lines %}
+            <tr>
+                <td>{{ line.description }}{% if line.exemptionReason %}<br><small>{{ line.exemptionReason }}</small>{% endif %}</td>
+                <td class="right">{{ line.quantityThousandths / 1000 }}</td>
+                <td class="right">{{ ui.money(line.unitPriceCents, invoice.currency) }}</td>
+                <td class="right">{{ line.taxRateBasisPoints / 100 }}%</td>
+                <td class="right">{{ ui.money(line.netCents, invoice.currency) }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr><td colspan="4" class="right">Net</td><td class="right">{{ ui.money(invoice.netCents, invoice.currency) }}</td></tr>
+            <tr><td colspan="4" class="right">Tax</td><td class="right">{{ ui.money(invoice.taxCents, invoice.currency) }}</td></tr>
+            <tr><th colspan="4" class="right" scope="row">Total</th><td class="right"><strong>{{ ui.money(invoice.grossCents, invoice.currency) }}</strong></td></tr>
+        </tfoot>
+    </table></div>
+
+    {% if invoice.submissions %}
+        <h2>Submissions</h2>
+        <div class="scroll"><table>
+            <thead><tr><th>Key</th><th class="right">Times sent</th><th>Outcome</th><th>Reference</th><th>Detail</th></tr></thead>
+            <tbody>
+            {% for submission in invoice.submissions %}
+                <tr>
+                    <td><code>{{ submission.id }}</code></td>
+                    <td class="right">{{ submission.attempts }}</td>
+                    <td>{{ submission.outcome ?? 'waiting' }}</td>
+                    <td>{{ submission.reference }}</td>
+                    <td>{{ submission.detail }}{% if submission.nextCheckAt %} Next check {{ submission.nextCheckAt|date('H:i:s') }} UTC.{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+    {% endif %}
+
+    <h2>History</h2>
+    <ol class="history">
+        {% for change in invoice.history %}
+            <li><time datetime="{{ change.at|date('c') }}">{{ change.at|date('Y-m-d H:i:s') }}</time> {{ ui.status(change.toStatus) }} {{ change.reason }}</li>
+        {% endfor %}
+    </ol>
+{% endblock %}
