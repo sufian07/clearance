@@ -1,0 +1,24 @@
+security:
+    password_hashers:
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: auto
+    providers:
+        operators:
+            memory:
+                users:
+                    operator: { password: '%env(OPERATOR_PASSWORD_HASH)%', roles: [ROLE_OPERATOR] }
+    firewalls:
+        # The fake authority checks its own key, as a separate service would.
+        fake_authority:
+            pattern: ^/fake-authority
+            security: false
+        api:
+            pattern: ^/v1
+            stateless: true
+            access_token:
+                token_handler: App\Security\ApiTokenHandler
+        web:
+            lazy: true
+            provider: operators
+            http_basic: { realm: Clearance }
+    access_control:
+        - { path: ^/v1, roles: ROLE_API }

@@ -1,0 +1,22 @@
+framework:
+    workflows:
+        invoice:
+            type: state_machine
+            marking_store:
+                type: method
+                property: marking
+            supports: [App\Entity\Invoice]
+            initial_marking: received
+            places: [received, invalid, ready, submitted, unknown, accepted, rejected]
+            transitions:
+                pass_checks: { from: received, to: ready }
+                fail_checks: { from: received, to: invalid }
+                send: { from: ready, to: submitted }
+                accept: { from: [submitted, unknown], to: accepted }
+                reject: { from: [submitted, unknown], to: rejected }
+                # No clear answer. The invoice may or may not have been filed.
+                lose_contact: { from: submitted, to: unknown }
+                # The authority says it never received it, so it can go again.
+                requeue: { from: [submitted, unknown], to: ready }
+                correct: { from: [invalid, rejected], to: received }
+                resubmit: { from: rejected, to: received }

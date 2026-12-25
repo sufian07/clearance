@@ -1,0 +1,24 @@
+framework:
+    messenger:
+        failure_transport: failed
+        transports:
+            # The queue lives in the same database as the invoices, so an invoice
+            # and the message that will file it are committed together or not at all.
+            async:
+                dsn: doctrine://default?auto_setup=0
+                retry_strategy:
+                    max_retries: 3
+                    delay: 1000
+                    multiplier: 4
+            failed: doctrine://default?queue_name=failed&auto_setup=0
+        routing:
+            App\Filing\SubmitInvoice: async
+            App\Filing\CheckSubmission: async
+
+when@test:
+    framework:
+        messenger:
+            transports:
+                # The same database queue as in production. Its notifications only fire
+                # on commit, and the tests never commit, so look for new messages every time.
+                async: doctrine://default?auto_setup=0&check_delayed_interval=0

@@ -1,0 +1,38 @@
+# Local development only: the passwords are throwaway defaults.
+services:
+  database:
+    image: postgres:18.6-bookworm@sha256:f1ea2a1a4fb7b68d4836be1fdcb8a6466a89b072158bf9d97663600538c294c5
+    environment:
+      POSTGRES_USER: clearance
+      POSTGRES_PASSWORD: clearance
+      POSTGRES_DB: clearance
+    healthcheck:
+      test: pg_isready -U clearance
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  app: &app
+    build: .
+    command: php -S 0.0.0.0:8000 -t public
+    environment: &env
+      DATABASE_URL: postgresql://clearance:clearance@database:5432/clearance?serverVersion=18&charset=utf8
+    ports:
+      - "127.0.0.1:8095:8000"
+    volumes: &volumes
+      - .:/app
+      - vendor:/app/vendor
+      - var:/app/var
+    depends_on:
+      database:
+        condition: service_healthy
+
+  worker:
+    <<: *app
+    command: php bin/console messenger:consume async --time-limit=3600 -vv
+    ports: []
+    profiles: [worker]
+
+volumes:
+  vendor:
+  var:

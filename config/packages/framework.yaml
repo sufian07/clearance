@@ -1,0 +1,39 @@
+framework:
+    secret: '%env(APP_SECRET)%'
+    http_method_override: false
+    session:
+        cookie_secure: auto
+        cookie_samesite: lax
+    csrf_protection: true
+    php_errors:
+        log: true
+    serializer:
+        enabled: true
+    validation:
+        email_validation_mode: html5
+    http_client:
+        scoped_clients:
+            authority.client:
+                base_uri: '%env(AUTHORITY_URL)%/'
+                auth_bearer: '%env(AUTHORITY_KEY)%'
+                # "timeout" limits silence, "max_duration" limits the whole call.
+                timeout: '%env(float:AUTHORITY_TIMEOUT)%'
+                max_duration: '%env(float:AUTHORITY_TIMEOUT)%'
+                max_redirects: 0
+    rate_limiter:
+        # One shared allowance for everybody, so the public demo cannot be flooded.
+        demo:
+            policy: sliding_window
+            limit: 60
+            interval: 10 minutes
+
+when@prod:
+    framework:
+        trusted_proxies: '%env(default::TRUSTED_PROXIES)%'
+        trusted_headers: [x-forwarded-for, x-forwarded-proto]
+
+when@test:
+    framework:
+        test: true
+        session:
+            storage_factory_id: session.storage.factory.mock_file

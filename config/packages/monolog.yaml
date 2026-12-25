@@ -1,0 +1,20 @@
+monolog:
+    handlers:
+        main:
+            type: stream
+            path: php://stderr
+            level: notice
+            channels: ['!event']
+        worker:
+            type: stream
+            path: php://stderr
+            level: info
+            channels: [messenger]
+
+when@test:
+    monolog:
+        handlers:
+            main:
+                type: 'null'
+            worker:
+                type: 'null'
